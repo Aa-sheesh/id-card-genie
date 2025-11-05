@@ -15,9 +15,10 @@ import {
   DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Library, LogOut, User as UserIcon } from "lucide-react";
+import { LogOut, User as UserIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
+import Image from 'next/image';
 
 export function Header() {
   const { user } = useAuth();
@@ -60,7 +61,7 @@ export function Header() {
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 sm:px-6">
       <nav className="flex-1">
         <Link href={getDashboardUrl()} className="flex items-center gap-2 text-lg font-semibold md:text-base">
-          <Library className="h-6 w-6 text-primary" />
+          <Image src="/logo.png" alt="ID Card Genie" width={32} height={32} className="h-8 w-8" />
           <span className="font-headline text-xl">ID Card Genie</span>
         </Link>
       </nav>

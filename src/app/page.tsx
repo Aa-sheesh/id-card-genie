@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { LoginForm } from "@/components/login-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Library, Loader2 } from "lucide-react";
+import Image from 'next/image';
 
 export default function LoginPage() {
   const { user, loading } = useAuth();
@@ -34,8 +35,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         <Card className="shadow-2xl">
           <CardHeader className="text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary">
-              <Library className="h-8 w-8 text-primary-foreground" />
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center">
+              <Image src="/logo.png" alt="ID Card Genie" width={64} height={64} className="h-16 w-16" />
             </div>
             <CardTitle className="font-headline text-3xl">ID Card Genie</CardTitle>
             <CardDescription>Log in to your account</CardDescription>
