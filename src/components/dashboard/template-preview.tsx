@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Card } from '@/components/ui/card';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { ImageIcon, Loader2, User } from 'lucide-react';
 import type { TemplateConfig, PreviewData } from '@/lib/types';
 import { storage } from '@/lib/firebase';
@@ -15,31 +15,14 @@ interface TemplatePreviewProps {
   previewData?: PreviewData | null;
 }
 
-// Import or define getSampleText
-function getSampleText(fieldId: string): string {
-  const sampleTexts: Record<string, string> = {
-    name: "John Doe",
-    rollNo: "2024001",
-    class: "Class 10",
-    contact: "+91 98765 43210",
-    address: "123 Main Street, City",
-    fatherName: "Father's Name",
-    motherName: "Mother's Name",
-    dob: "01/01/2000",
-    bloodGroup: "O+",
-    section: "A",
-    admissionNo: "ADM001",
-    email: "student@school.com",
-    emergencyContact: "Emergency Contact",
-    default: "Sample Text"
-  };
-  return sampleTexts[fieldId] || sampleTexts.default;
-}
-
 export function TemplatePreview({ config, previewData }: TemplatePreviewProps) {
     const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
     const [templateUrl, setTemplateUrl] = useState<string | null>(null);
     const [isLoadingUrl, setIsLoadingUrl] = useState(true);
+    const imgRef = useRef<HTMLImageElement>(null);
+    const [renderedWidth, setRenderedWidth] = useState<number | null>(null);
+    const templateWidth = config?.templateDimensions?.width || 856;
+    const templateHeight = config?.templateDimensions?.height || 540;
 
     useEffect(() => {
         let objectUrl: string | null = null;
@@ -78,6 +61,12 @@ export function TemplatePreview({ config, previewData }: TemplatePreviewProps) {
 
         fetchTemplateUrl();
     }, [config?.templateImagePath]);
+
+    useEffect(() => {
+      if (imgRef.current) {
+        setRenderedWidth(imgRef.current.clientWidth);
+      }
+    }, [templateUrl]);
 
     // Enhanced debug logging for coordinate calculations
     useEffect(() => {
@@ -134,8 +123,8 @@ export function TemplatePreview({ config, previewData }: TemplatePreviewProps) {
   }
   
   const hasData = previewData && Object.values(previewData).some(v => v);
-  const templateWidth = config.templateDimensions?.width || 856;
-  const templateHeight = config.templateDimensions?.height || 540;
+  // const templateWidth = config.templateDimensions?.width || 856;
+  // const templateHeight = config.templateDimensions?.height || 540;
 
   // Calculate all positions consistently
   const { photoPositions, textPositions } = calculateFieldPositions(config, 'preview');
@@ -151,6 +140,8 @@ export function TemplatePreview({ config, previewData }: TemplatePreviewProps) {
           }}
         >
           <Image
+              ref={imgRef}
+              id="template-img"
               src={templateUrl}
               alt="ID Card Template"
               width={templateWidth}
@@ -183,50 +174,52 @@ export function TemplatePreview({ config, previewData }: TemplatePreviewProps) {
               </div>
           )}
           {textPositions.map((field) => {
-            const text = (previewData?.[field.id] as string) || getSampleText(field.id);
+            const text = previewData?.[field.id] as string;
             const configField = config.textFields.find(f => f.id === field.id);
             const color = configField?.color || '#000000';
             const fontFamily = configField?.fontFamily || 'Arial, sans-serif';
-            const textAlign = configField?.textAlign || 'left';
-            const isAddress = field.id === 'address';
-
-            // Use the exact same positioning logic as the canvas output
-            // For center alignment: x is the center point, no transform needed
-            // For left alignment: x is the left edge, no transform needed  
-            // For right alignment: x is the right edge, no transform needed
-            let transform = 'translate(0, 0)';
-            const leftPosition = field.left;
-            
-            // Apply the same logic as canvas rendering
-            if (textAlign === 'center') {
-              // x is already the center point, no adjustment needed
-              transform = 'translate(-50%, 0)';
-            } else if (textAlign === 'right') {
-              // For right alignment, we need to adjust since our field.left represents the left edge
-              // but we want the right edge to be at that position
-              transform = 'translate(-100%, 0)';
-            }
-
+            const lines = configField?.lines || 1;
+            const fontSize = field.fontSize;
+            const widthPx = configField?.width || 0;
+            const widthPercent = configField?.width ? (configField.width / templateWidth) * 100 : undefined;
+            // Calculate scale factor
+            const scale = renderedWidth ? renderedWidth / templateWidth : 1;
+            // Scale height and width
+            const heightPx = fontSize * 1.2 * lines * scale;
+            const scaledWidthPx = widthPx * scale;
             return (
               <div
                 key={field.id}
-                className="absolute"
+                className="absolute border border-dashed border-red-400 bg-red-400/20 px-1 text-red-800 rounded-sm"
                 style={{
-                  left: `${leftPosition}%`,
+                  left: `${field.left}%`,
                   top: `${field.top}%`,
-                  fontSize: `${field.fontSize}px`,
+                  width: configField?.width ? `${scaledWidthPx}px` : undefined,
+                  height: `${heightPx}px`,
+                  fontSize: `${fontSize * scale}px`,
                   fontWeight: field.fontWeight,
-                  color,
+                  color: text ? color : 'transparent',
                   fontFamily,
-                  whiteSpace: isAddress ? 'pre' : 'pre',
-                  textAlign,
-                  lineHeight: '1.2',
-                  transform,
-                  width: 'max-content',
-                  maxWidth: '80%',
+                  whiteSpace: configField?.width ? 'pre-wrap' : 'nowrap',
+                  overflow: 'hidden',
+                  lineHeight: 1.2,
+                  display: 'block',
+                  padding: 0,
+                  textAlign: configField?.textAlign || 'left',
+                  wordWrap: configField?.width ? 'break-word' : 'normal',
                 }}
               >
-                {text}
+                {text || (
+                  <span style={{
+                    textAlign: configField?.textAlign || 'left', 
+                    width: '100%', 
+                    display: 'inline-block',
+                    whiteSpace: configField?.width ? 'pre-wrap' : 'nowrap',
+                    wordWrap: configField?.width ? 'break-word' : 'normal',
+                  }}>
+                    {field.name}
+                  </span>
+                )}
               </div>
             );
           })}
